@@ -14,7 +14,7 @@
 #include "mbedtls/base64.h"   // built into ESP32 Arduino core
 #include <math.h>
 
-// =============================================================================
+// ====================================
 // PIN DEFINITIONS
 // =============================================================================
 
@@ -36,7 +36,7 @@
 #define I2C_SDA           21
 #define I2C_SCL           22
 
-// SCT-013-000 current sensor calibration (33 ohm burden) – from v2.5 field
+// SCT-013-000 current sensor calibration (33 ohm burden)
 const float CAL_MAINS            = 60.6f;
 const float CAL_GENERATOR        = 60.6f;
 const float PRESENCE_THRESHOLD   = 1.0f;   // Amps
@@ -44,9 +44,9 @@ const float PRESENCE_THRESHOLD   = 1.0f;   // Amps
 const int CURRENT_SAMPLES              = 1000;
 const int CURRENT_SAMPLE_INTERVAL_US   = 200;
 
-// =============================================================================
-// CONFIGURATION – EDIT THESE
-// =============================================================================
+// ====================
+// CONFIGURATION 
+// ==============================
 
 // Relay endpoints (plain HTTP – SIM800L has no reliable TLS)
 const char* UPLOAD_URL   = "http://gbc.mw/iot/upload";
@@ -58,14 +58,14 @@ const char* APN = "web.tnm";
 String TECHNICIAN_1 = "+265885428731";
 String TECHNICIAN_2 = "+265985442594";
 
-const uint16_t TEST_FREQUENCY = 8760;   // 95.40 MHz
+const uint16_t TEST_FREQUENCY = 8760;   // 87.60 MHz
 
 // RSSI thresholds
 #define RSSI_GOOD      15
 #define RSSI_WARNING   10
 #define RSSI_OFFAIR     5
 
-// Fuel – HC-SR04 site calibration (from v2.5 field measurements)
+// Fuel – HC-SR04 calibration 
 const float D_EMPTY            = 21.80f;
 const float D_FULL             =  2.00f;
 const float MIN_VALID_DISTANCE =  2.0f;
@@ -93,7 +93,7 @@ const unsigned long PULSE_TIMEOUT_US = 30000UL;
 #define MIN_CSQ_FOR_IMAGE     12
 
 // Max image size we will accept into RAM for base64 upload (bytes)
-// QVGA ~8-15 KB. Adjust if you change CAM resolution.
+// QVGA ~8-15 KB. 
 #define MAX_IMAGE_BYTES       45000
 
 #define TELEMETRY_BUFFER_SIZE 8
@@ -101,16 +101,16 @@ const unsigned long PULSE_TIMEOUT_US = 30000UL;
 #define SITE_ID    "NSANJE_01"
 #define SITE_NAME  "Nsanje FM Site"
 
-// =============================================================================
-// ESP-NOW PROTOCOL (must match CAM side exactly)
-// =============================================================================
+// =============================
+// ESP-NOW PROTOCOL 
+// ====================
 
 #define ESPNOW_MAGIC         0xA5
 #define ESPNOW_DATA_MAX      200
-// Channel 6 – often quieter than 1; MUST match CAM firmware
+// Channel 6 – often quieter than 1; MUST match CAM firmware same channel.
 #define ESPNOW_CHANNEL       6
 
-// Special seq values for control ACKs (must match CAM)
+// Special seq values for control ACKs, must match CAM firmware
 #define ACK_SEQ_HEADER       0xFFFE
 #define ACK_SEQ_END          0xFFFD
 
@@ -135,21 +135,21 @@ typedef struct __attribute__((packed)) {
 } EspNowPacket;
 
 // ***** SET THIS TO THE MAC ADDRESS OF THE ESP32-CAM *****
-// After first boot of the CAM, copy the MAC printed on its Serial monitor.
-uint8_t CAM_MAC[6] = {0xB4, 0xBF, 0xE9, 0x34, 0x80, 0xB4};  // <-- CHANGE ME
+// After first boot of the CAM, copy the MAC printed on its Serial monitor and paste it here.
+uint8_t CAM_MAC[6] = {0xB4, 0xBF, 0xE9, 0x34, 0x80, 0xB4};  
 
-// =============================================================================
+// ==========================
 // GLOBAL OBJECTS
-// =============================================================================
+// =======================
 
 HardwareSerial sim800(2);
 
 DHT dht(DHT_PIN, DHT_TYPE);
 SI470X radio;
 
-// =============================================================================
+// ======================
 // SYSTEM STATE
-// =============================================================================
+// ===========================================
 
 float temperature      = 0.0f;
 float humidity         = 0.0f;
@@ -193,7 +193,7 @@ bool powerFailTimerRunning       = false;
 
 String previousPowerSource = "UNKNOWN";
 
-// Telemetry ring buffer (stores JSON of failed uploads) – real retry from v2.5
+// Telemetry ring buffer (stores JSON of failed uploads) 
 String telemetryBuffer[TELEMETRY_BUFFER_SIZE];
 uint8_t telemetryHead  = 0;   // next write position
 uint8_t telemetryCount = 0;
@@ -219,9 +219,9 @@ volatile size_t   espnowBytesWritten = 0;
 volatile bool     rspReady           = false;
 char              rspBuffer[ESPNOW_DATA_MAX + 1];
 
-// =============================================================================
+// ===========================
 // FUNCTION PROTOTYPES
-// =============================================================================
+// =========================
 
 void initializeHardware();
 void initializeRadio();
@@ -289,9 +289,9 @@ void   closeGPRS();
 void   saveLog(const String& message);
 void   checkMemory();
 
-// =============================================================================
+// =====================
 // SETUP
-// =============================================================================
+// ================
 
 void setup() {
   Serial.begin(115200);
@@ -299,11 +299,11 @@ void setup() {
 
   Serial.println();
   Serial.println(F("========================================"));
-  Serial.println(F("  MBC RSTMS - Main Controller v3.2"));
+  Serial.println(F("  MBC RSTMS - Main Controller "));
   Serial.println(F("  Site: " SITE_NAME));
   Serial.println(F("  Networking: relay (/upload + /payload)"));
-  Serial.println(F("  CAM link: ESP-NOW + ACK (ch6, CAPTURE=no-stream)"));
-  Serial.println(F("  Sensors/Modem: v2.5 field-proven logic"));
+  Serial.println(F("  CAM link: ESP-NOW + ACK (ch6, CAPTURE)"));
+  Serial.println(F("  Modem:  GSM reliable single payload"));
   Serial.println(F("========================================"));
 
   initializeHardware();
@@ -316,12 +316,12 @@ void setup() {
   lastHeartbeat = millis();
 
   Serial.println(F("SYSTEM READY"));
-  saveLog("SYSTEM BOOT v3.2");
+  saveLog("SYSTEM BOOT");
 }
 
-// =============================================================================
+// =========================
 // MAIN LOOP
-// =============================================================================
+// =========================
 
 void loop() {
   sensorTask();
@@ -342,9 +342,9 @@ void loop() {
   delay(200);
 }
 
-// =============================================================================
+// =========================
 // INITIALIZATION
-// =============================================================================
+// =========================
 
 void initializeHardware() {
   pinMode(TRIG_PIN, OUTPUT);
@@ -372,7 +372,7 @@ void initializeRadio() {
   radio.setup(RADIO_RESET_PIN, I2C_SDA);
   delay(800);
   radio.setFrequency(TEST_FREQUENCY);
-  radio.setVolume(15);          // maximum volume (0-15) – from v2.5
+  radio.setVolume(15);          // maximum volume (0-15) 
   delay(500);
   Serial.println(F("SI4703 Ready – volume set to MAX"));
 }
@@ -630,9 +630,9 @@ void initializeCamera() {
   Serial.println(cameraReady ? F("ESP32-CAM Ready (ESP-NOW)") : F("ESP32-CAM not detected"));
 }
 
-// =============================================================================
-// SENSOR TASK  (v2.5 field logic)
-// =============================================================================
+// ====================
+// SENSOR TASK  
+// =====================
 
 void sensorTask() {
   if (millis() - lastSensorRead < SENSOR_INTERVAL) return;
@@ -717,7 +717,7 @@ float readFuelLevel() {
   return constrain(percent, 0.0f, 100.0f);
 }
 
-// True-RMS current measurement using SCT-013-000 + 33 Ω burden (v2.5)
+// True-RMS current measurement using SCT-013-000 + 33 Ω burden 
 float readCurrentSensor(int pin, float calibration) {
   static float samples[CURRENT_SAMPLES];
 
@@ -782,9 +782,9 @@ void updateStationStatus() {
   }
 }
 
-// =============================================================================
-// ALARM ENGINE  (image capture only on confirmed OFF-AIR + modemRecover)
-// =============================================================================
+// =============================
+// ALARM ENGINE  
+// ================================
 
 void alarmTask() {
   // ----- OFF-AIR (only place that triggers a picture) -----
@@ -871,9 +871,9 @@ void heartbeatTask() {
   }
 }
 
-// =============================================================================
-// TELEMETRY  (routine sensors -> relay /payload -> Firebase /telemetry)
-// =============================================================================
+// =============================
+// TELEMETRY  
+// =============================
 
 String buildJSON() {
   String json = "{";
@@ -940,7 +940,7 @@ void pushTelemetryBuffer(const String& json) {
 }
 
 // Actually re-send buffered items (oldest first). Stops on first failure
-// so we do not hammer a still-broken network. (from v2.5)
+// so we do not hammer a still broken network
 void flushTelemetryBuffer() {
   if (telemetryCount == 0) return;
 
@@ -997,7 +997,7 @@ void cameraTask() {
 }
 
 bool requestImageCapture() {
-  // CAPTURE no longer streams the JPEG (v3.1). Only SAVED:filename is returned.
+  // SAVE:filename is returned.
   // Image is pulled later via SEND: when GSM is good.
   if (!espnowReady) return false;
 
@@ -1025,7 +1025,7 @@ bool requestImageCapture() {
   return lastImageFilename.length() > 0;
 }
 
-// =============================================================================
+// ========================
 // IMAGE UPLOAD TASK  (runs only when GSM signal is good)
 // =============================================================================
 
@@ -1177,9 +1177,9 @@ bool receiveImageFromCam(const String& filename) {
   return false;
 }
 
-// =============================================================================
+// ==================================
 // RELAY NETWORKING
-// =============================================================================
+// ========================
 
 String uploadImageAndGetUrl(const String& filename, const String& timestamp) {
   Serial.printf("Free heap before upload: %u bytes\n", (unsigned)ESP.getFreeHeap());
@@ -1317,7 +1317,7 @@ String attemptImageUpload(const String& json) {
 }
 
 // Sends any JSON payload (telemetry or image event) to /payload.
-// Retries up to MAX_SEND_ATTEMPTS. Uses robust GPRS from v2.5.
+// Retries up to MAX_SEND_ATTEMPTS. Uses robust GPRS 
 bool sendPayload(const String& json) {
   const int MAX_SEND_ATTEMPTS = 3;
 
@@ -1363,7 +1363,7 @@ bool sendPayload(const String& json) {
       String response = sendAT("AT+HTTPACTION=1", 65000);
 
       sendAT("AT+HTTPTERM", 3000);
-      // Do NOT close the bearer – leave it open for the next upload (v2.5)
+      // Do NOT close the bearer – leave it open for the next upload 
 
       bool ok = (response.indexOf(",200,") >= 0) || (response.indexOf(",201,") >= 0);
       if (ok) {
@@ -1389,9 +1389,9 @@ bool sendPayload(const String& json) {
   return false;
 }
 
-// =============================================================================
-// MODEM HELPERS  (v2.5 field-proven)
-// =============================================================================
+// ==================
+// MODEM HELPERS  
+// =========================
 
 String sendAT(const String& command, uint32_t timeout) {
   // Drain any leftover data
@@ -1530,8 +1530,8 @@ void makeAlertCall() {
 }
 
 // -----------------------------------------------------------------------------
-// Modem recovery with hardware reset and UART reinitialization fallback.
-// GPIO27 must be connected to SIM800L RST; open-drain HIGH releases, LOW asserts reset.
+// Modem recovery with hardware reset and UART reinitialization fallback
+// GPIO27 must be connected to SIM800L RST; open-drain HIGH releases, LOW asserts reset
 // -----------------------------------------------------------------------------
 void resetSIM800() {
   Serial.println(F("Resetting SIM800"));
@@ -1584,13 +1584,13 @@ bool modemRecover() {
   return false;
 }
 
-// -----------------------------------------------------------------------------
-// Robust GPRS bearer management (v2.5 field strategy)
+// -------------------------------------
+// Robust GPRS bearer management 
 // Strategy:
-//   1. Query current bearer status first.
-//   2. If already open with a real IP → reuse it (most common case after SMS).
-//   3. Only tear down + rebuild when necessary.
-// -----------------------------------------------------------------------------
+//   1. Query current bearer status first
+//   2. If already open with a real IP → reuse it 
+//   3. Only tear down + rebuild when necessary
+// ----------------------------------------------------
 bool connectGPRS() {
   Serial.println(F("----- connectGPRS() -----"));
 
@@ -1744,9 +1744,9 @@ void cameraWatchdog() {
   }
 }
 
-// =============================================================================
-// DATA-SENT LED (pin 14) – from v2.5
-// =============================================================================
+// =======================
+// DATA-SENT LED (pin 14) 
+// =======================
 
 void blinkDataSentLED() {
   digitalWrite(DATA_SENT_LED, HIGH);
@@ -1754,9 +1754,9 @@ void blinkDataSentLED() {
   digitalWrite(DATA_SENT_LED, LOW);
 }
 
-// =============================================================================
+// ===============================
 // LOGGING & HEALTH
-// =============================================================================
+// ========================
 
 void saveLog(const String& message) {
   Serial.print(millis());
